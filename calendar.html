@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedCalendar</title>
+<style>
+  :root {
+  --bg-color: #f0f4f8;
+  --panel-bg: #ffffff;
+  --text-color: #1f2937;
+  --border-color: #e5e7eb;
+  --button-bg: #2563eb;
+  --button-text: #ffffff;
+}
+
+body.dark {
+  --bg-color: #0f172a;
+  --panel-bg: #1e293b;
+  --text-color: #e5e7eb;
+  --border-color: #334155;
+  --button-bg: #3b82f6;
+  --button-text: #ffffff;
+}
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f0f4f8;
+    margin: 0;
+    padding: 0;
+  }
+  /* Header */
+  .header {
+    background: #2563eb;
+    color: white;
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+  }
+  .header h1 { margin: 0; font-size: 24px; }
+  .header-buttons { display: flex; gap: 12px; }
+  .members-btn {
+    background: white; color: #2563eb; padding: 8px 16px;
+    border-radius: 8px; text-decoration: none; font-weight: 600;
+    transition: 0.2s;
+  }
+  .members-btn:hover { background: #e0e7ff; }
+
+  /* Layout */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr 300px;
+    gap: 20px;
+    padding: 30px;
+    max-width: 1400px;
+    margin: auto;
+  }
+
+  /* Sidebar / Panel */
+  .panel {
+    background: white;
+    padding: 16px;
+    border-radius: 14px;
+    box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+  }
+  .panel h3 { margin-top: 0; }
+
+  .panel input, .panel select, .panel button {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+  }
+  .panel button {
+    background: #2563eb; color: white; border: none; cursor: pointer;
+  }
+  .panel button:hover { background: #1e40af; }
+
+  /* Calendar container */
+  .calendar-container {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    min-width: 700px;
+    min-height: 700px; /* keep it square */
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Calendar header */
+  .calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+  }
+  .calendar-header button {
+    padding: 8px 16px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  /* Calendar grid */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+    flex: 1; /* fill remaining space */
+  }
+
+  .day-name {
+    font-weight: bold;
+    text-align: center;
+    color: #555;
+    font-size: 16px;
+    padding-bottom: 5px;
+  }
+
+  .date-cell {
+    background: #f9fafb;
+    border-radius: 10px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+    position: relative;
+    height: 100%;
+    cursor: pointer;
+    overflow-y: auto;
+  }
+  .date-cell:hover { background: #e0e7ff; }
+
+  .today { background: #2563eb; color: white; font-weight: bold; }
+
+  .important {
+    border: 2px solid #f59e0b;
+    font-weight: 600;
+    background: #fef3c7;
+  }
+
+  .birthday {
+    border: 2px solid #ec4899;
+    background: #fce7f3;
+  }
+
+  .tooltip {
+    display: none;
+    position: absolute;
+    bottom: 110%;
+    background: #2563eb;
+    color: white;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .date-cell:hover .tooltip { display: block; }
+
+  .appointment-bubble {
+    background: #2563eb;
+    color: white;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Upcoming appointments */
+  .upcoming-appointment {
+    background: #f9fafb; padding: 10px; border-radius: 8px; margin-bottom: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .upcoming-appointment h4 { margin: 0 0 4px 0; font-size: 16px; }
+  .upcoming-appointment p { margin: 0; font-size: 14px; color: #555; }
+  .upcoming-appointment button {
+    margin-top: 4px; font-size: 12px; padding: 4px 8px; border-radius: 6px;
+    background: #2563eb; color: white; border: none; cursor: pointer;
+  }
+  .upcoming-appointment button:hover { background: #1e40af; }
+
+  
+  /* =========================
+   MOBILE RESPONSIVE MODE
+   ========================= */
+@media (max-width: 900px) {
+
+  /* Stack layout vertically */
+  .main-layout {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  /* Move calendar to the top */
+  .calendar-container {
+    order: -1;
+  }
+
+  /* Panels full width */
+  .panel {
+    width: 100%;
+  }
+
+  .calendar-container {
+    min-width: 0;
+    min-height: auto;
+    padding: 16px;
+  }
+
+  .calendar-grid {
+    gap: 6px;
+  }
+
+  .date-cell {
+    font-size: 12px;
+    padding: 4px;
+  }
+
+  .header {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .header-buttons {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  button,
+  .members-btn {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+}
+/* ===== Collapsible Panels ===== */
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+
+.panel-header h3 {
+  margin: 0;
+}
+
+.toggle {
+  font-size: 18px;
+  transition: transform 0.3s ease;
+}
+
+
+
+.icon-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: var(--text-color);
+}
+
+/* Collapsible panels */
+.panel-content {
+  overflow: hidden;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+  max-height: 1000px; /* fully expanded */
+  padding: 10px; /* default padding */
+}
+
+/* When collapsed */
+.panel.collapsed .panel-content {
+  max-height: 0;
+  padding: 0;
+}
+
+/* ===== Dark Mode YAAAA ===== */
+body.dark {
+  background: #111827;
+  color: #f9fafb;
+}
+
+body.dark .panel {
+  background: #1f2937;
+  color: #f9fafb;
+}
+
+body.dark input,
+body.dark select,
+body.dark button {
+  background: #374151;
+  color: #f9fafb;
+  border: 1px solid #4b5563;
+}
+
+body.dark .appointment-bubble {
+  background: #2563eb; /* or adjust for contrast */
+  color: white;
+}
+
+body.dark .calendar-container {
+  background: #1f2937;
+}
+
+body.dark .date-cell {
+  background: #374151;
+  color: #f9fafb;
+}
+
+body.dark .today {
+  background: #2563eb;
+  color: white;
+}
+
+body.dark .important {
+  background: #f59e0b; /* or darker variant */
+  color: black;
+}
+
+body.dark .birthday {
+  background: #ec4899; /* or darker variant */
+  color: white;
+}
+.icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.gear-icon {
+  width: 24px;
+  height: 24px;
+  fill: white; /* makes it white */
+  opacity: 0.9;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.icon-btn:hover .gear-icon {
+  transform: rotate(20deg);
+  opacity: 1;
+}
+.view-btn {
+  padding: 4px 8px;
+  margin: 0 2px;
+  border-radius: 6px;
+  border: 1px solid #2563eb;
+  background: white;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.view-btn.active {
+  background: #2563eb;
+  color: white;
+}
+
+#medBot {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 300px;
+  max-height: 400px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  z-index: 999;
+}
+#bot-header {
+  background: #2563eb;
+  color: white;
+  padding: 12px;
+  font-weight: 600;
+}
+#bot-messages {
+  flex: 1;
+  padding: 8px;
+  overflow-y: auto;
+}
+#bot-input {
+  border: none;
+  padding: 10px;
+  border-top: 1px solid #e5e7eb;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>MedCalendar</h1>
+  <div class="header-buttons">
+    <button id="settingsBtn" class="icon-btn" aria-label="Settings">
+  <svg viewBox="0 0 24 24" class="gear-icon">
+    <path d="M19.14,12.94a7.49,7.49,0,0,0,.05-.94,7.49,7.49,0,0,0-.05-.94l2.11-1.65a.5.5,0,0,0,.12-.63l-2-3.46a.5.5,0,0,0-.6-.22l-2.49,1a7.28,7.28,0,0,0-1.63-.94l-.38-2.65A.5.5,0,0,0,13.78,2H10.22a.5.5,0,0,0-.49.42L9.35,5.07a7.28,7.28,0,0,0-1.63.94l-2.49-1a.5.5,0,0,0-.6.22l-2,3.46a.5.5,0,0,0,.12.63L4.86,11.06a7.49,7.49,0,0,0-.05.94,7.49,7.49,0,0,0,.05.94L2.75,14.59a.5.5,0,0,0-.12.63l2,3.46a.5.5,0,0,0,.6.22l2.49-1a7.28,7.28,0,0,0,1.63.94l.38,2.65a.5.5,0,0,0,.49.42h3.56a.5.5,0,0,0,.49-.42l.38-2.65a7.28,7.28,0,0,0,1.63-.94l2.49,1a.5.5,0,0,0,.6-.22l2-3.46a.5.5,0,0,0-.12-.63ZM12,15.5A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z"/>
+  </svg>
+</button>
+    <a href="members.html" class="members-btn">Members</a>
+    <button id="logoutBtn">Logout</button>
+  </div>
+</div>
+
+
+
+<div class="main-layout">
+<!-- Left: Add Appointment -->
+<div class="panel collapsible">
+  <div class="panel-header">
+    <h3>Add Appointment</h3>
+    <span class="toggle">⌄</span>
+  </div>
+
+  <div class="panel-content">
+    <form id="appointmentForm">
+      <input type="text" id="hospital" placeholder="Hospital Name" required>
+      <input type="text" id="location" placeholder="Location" required>
+      <input type="text" id="reason" placeholder="Reason" required>
+      <input type="date" id="appDate" required>
+      <input type="time" id="appTime" required>
+      <button type="submit">Add Appointment</button>
+    </form>
+  </div>
+</div>
+
+
+  <!-- Center: Calendar -->
+  <div class="calendar-container">
+    <div class="calendar-header">
+      <button id="prevMonth">Prev</button>
+      <h2 id="monthYear"></h2>
+      <button id="nextMonth">Next</button>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+
+  <div class="calendar-header">
+  <button id="prevMonth">Prev</button>
+  <h2 id="monthYear"></h2>
+  <button id="nextMonth">Next</button>
+</div>
+<div style="margin-top: 8px; text-align:center;">
+  <button class="view-btn" data-view="year">Year</button>
+  <button class="view-btn" data-view="month">Month</button>
+  <button class="view-btn" data-view="day">Day</button>
+  <button class="view-btn" data-view="hour">Hour</button>
+</div>
+
+  <!-- Right: Upcoming -->
+  <div class="panel collapsible">
+  <div class="panel-header">
+    <h3>Upcoming</h3>
+    <span class="toggle">⌄</span>
+  </div>
+  <div class="panel-content">
+
+<select id="filterSelect" style="width:100%; margin-bottom:10px; padding:8px; border-radius:8px;">
+  <option value="all">All Upcoming</option>
+  <option value="today
+  ">Today</option>
+  <option value="month">This Month</option>
+</select>
+
+<div id="upcomingList"></div>
+  </div>
+</div>
+<div class="panel collapsible collapsed" id="settingsPanel">
+  <div class="panel-header">
+    <h3>Settings</h3>
+    <span class="toggle">⌄</span>
+  </div>
+
+  <div class="panel-content">
+    <label>
+      Name
+      <input type="text" id="userName" placeholder="Enter your name">
+    </label>
+
+    <label>
+      Birthday
+      <input type="date" id="birthday">
+    </label>
+
+    <label>
+      Theme
+      <select id="themeSelect">
+        <option value="auto">Auto (Time-based)</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+
+    <button id="saveSettings">Save Settings</button>
+  </div>
+</div>
+<div id="medBot">
+  <div id="bot-header">MedBot</div>
+  <div id="bot-messages"></div>
+  <input type="text" id="bot-input" placeholder="Ask me anything...">
+</div>
+
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+const filterSelect = document.getElementById("filterSelect");
+filterSelect.addEventListener("change", renderUpcomingAppointments);
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+
+if (!currentUser) {
+  window.location.href = "login.html";
+}
+if ("Notification" in window) {
+  if (Notification.permission !== "granted") {
+    Notification.requestPermission();
+  }
+}
+
+const calendarGrid = document.getElementById('calendarGrid');
+const monthYear = document.getElementById('monthYear');
+const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+let currentDate = new Date();
+let viewMode = "month"; 
+// "year", "month", "day", "hour"
+function renderCalendar() {
+  if (viewMode === "year") renderYearView();
+  else if (viewMode === "month") generateCalendar(currentDate);
+  else if (viewMode === "day") renderDayView(currentDate);
+  else if (viewMode === "hour") renderHourView(currentDate);
+}
+
+// Placeholder Year view
+function renderYearView() {
+  calendarGrid.innerHTML = "<p style='grid-column:span7; text-align:center;'>Year View (coming soon)</p>";
+  monthYear.textContent = currentDate.getFullYear();
+}
+
+// Placeholder Hour view
+function renderHourView() {
+  calendarGrid.innerHTML = "<p style='grid-column:span7; text-align:center;'>Hour View (coming soon)</p>";
+  monthYear.textContent = currentDate.toDateString();
+}
+document.querySelectorAll(".view-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    viewMode = btn.dataset.view; // set the global viewMode
+    renderCalendar();
+  });
+});
+
+
+// Example: important dates
+const importantDates = {
+    '1-1': "New Year's Day",
+    '7-4': "Independence Day",
+    '12-25': "Christmas Day"
+};
+//birthday
+let allMembers = JSON.parse(localStorage.getItem('members')) || {};
+const members = allMembers[currentUser.email] || [];
+
+// Generate calendar
+function generateCalendar(date) {
+    calendarGrid.innerHTML = '';
+
+    // Day names
+    for(let day of dayNames){
+        const dayNameDiv = document.createElement('div');
+        dayNameDiv.classList.add('day-name');
+        dayNameDiv.textContent = day;
+        calendarGrid.appendChild(dayNameDiv);
+    }
+
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    monthYear.textContent = date.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    for(let i=0;i<firstDay;i++) calendarGrid.appendChild(document.createElement('div'));
+
+    let allAppointments = JSON.parse(localStorage.getItem('appointments')) || {};
+    let appointments = allAppointments[currentUser.email] || [];
+
+    for(let day=1; day<=daysInMonth; day++){
+        const dateCell = document.createElement('div');
+        dateCell.classList.add('date-cell');
+        dateCell.textContent = day;
+
+        const today = new Date();
+        if(day===today.getDate() && month===today.getMonth() && year===today.getFullYear())
+            dateCell.classList.add('today');
+
+        const key = `${month+1}-${day}`;
+        if(importantDates[key]){
+            dateCell.classList.add('important');
+            const tooltip = document.createElement('span');
+            tooltip.classList.add('tooltip');
+            tooltip.textContent = importantDates[key];
+            dateCell.appendChild(tooltip);
+        }
+
+// Birthdays
+members.forEach(member => {
+    if (!member.birthDate) return;
+
+    const bday = new Date(member.birthDate);
+
+    if (bday.getDate() === day && bday.getMonth() === month) {
+        dateCell.classList.add('birthday');
+
+        const tooltip = document.createElement('span');
+        tooltip.classList.add('tooltip');
+        tooltip.textContent = `🎂 Birthday: ${member.firstName} ${member.lastName}`;
+
+        dateCell.appendChild(tooltip);
+    }
+});
+
+        // Appointments for this date
+        appointments.forEach(app=>{
+            const appDate = new Date(app.date);
+            if(appDate.getFullYear()===year && appDate.getMonth()===month && appDate.getDate()===day){
+                const bubble = document.createElement('div');
+                bubble.classList.add('appointment-bubble');
+                bubble.textContent = app.reason;
+                dateCell.appendChild(bubble);
+            }
+        });
+        dateCell.addEventListener("click", () => {
+        viewMode = "day";
+        currentDate = new Date(year, month, day);
+        renderCalendar();
+});
+        calendarGrid.appendChild(dateCell);
+    }
+}
+        function renderDayView(date) {
+  calendarGrid.innerHTML = "";
+
+  monthYear.textContent = date.toDateString();
+
+  for (let hour = 0; hour < 24; hour++) {
+    const hourDiv = document.createElement("div");
+    hourDiv.classList.add("date-cell");
+    hourDiv.textContent = `${hour}:00`;
+
+    calendarGrid.appendChild(hourDiv);
+  }
+}
+
+monthYear.addEventListener("click", () => {
+  if (viewMode === "day") {
+    viewMode = "month";
+    renderCalendar();
+  }
+});
+
+// Appointment form
+const appointmentForm = document.getElementById('appointmentForm');
+appointmentForm.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const appointment = {
+        hospital: document.getElementById('hospital').value,
+        location: document.getElementById('location').value,
+        reason: document.getElementById('reason').value,
+        date: document.getElementById('appDate').value,
+        time: document.getElementById('appTime').value
+    };
+    let allAppointments = JSON.parse(localStorage.getItem('appointments')) || {};
+
+if (!allAppointments[currentUser.email]) {
+  allAppointments[currentUser.email] = [];
+}
+
+allAppointments[currentUser.email].push(appointment);
+localStorage.setItem('appointments', JSON.stringify(allAppointments));
+    appointmentForm.reset();
+    renderCalendar();
+    renderUpcomingAppointments();
+});
+
+// Upcoming appointments
+const upcomingList = document.getElementById('upcomingList');
+function renderUpcomingAppointments(){
+    let allAppointments = JSON.parse(localStorage.getItem('appointments')) || {};
+let appointments = allAppointments[currentUser.email] || [];
+    const now = new Date();
+    appointments = appointments.filter(a => {
+  const d = new Date(a.date + "T" + a.time);
+  if (d < now) return false;
+
+  const filter = filterSelect.value;
+
+  if (filter === "today") {
+    return d.toDateString() === now.toDateString();
+  }
+
+  if (filter === "month") {
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }
+
+  return true; // "all"
+});
+    appointments.sort((a,b)=>new Date(a.date+'T'+a.time)-new Date(b.date+'T'+b.time));
+    upcomingList.innerHTML='';
+    if(appointments.length===0){ upcomingList.innerHTML='<p>No upcoming appointments</p>'; return; }
+
+appointments.forEach((app, index) => {
+    const div = document.createElement('div');
+    div.classList.add('upcoming-appointment');
+    div.innerHTML = `
+        <h4>${app.hospital}</h4>
+        <p>${app.location}</p>
+        <p>${app.reason}</p>
+        <p>${app.date} ${app.time}</p>
+        <div style="margin-top:6px;">
+            <button class="complete-btn">✔ Complete</button>
+            <button class="edit-btn">✏️ Edit</button>
+            <button class="delete-btn">🗑 Delete</button>
+        </div>
+    `;
+    upcomingList.appendChild(div);
+
+    const allAppointments = JSON.parse(localStorage.getItem("appointments")) || {};
+    const userAppointments = allAppointments[currentUser.email] || [];
+
+    // Complete
+    div.querySelector(".complete-btn").addEventListener("click", () => {
+        app.completed = true;
+        userAppointments[index] = app;
+        allAppointments[currentUser.email] = userAppointments;
+        localStorage.setItem("appointments", JSON.stringify(allAppointments));
+        generateCalendar(currentDate);
+        renderUpcomingAppointments();
+    });
+
+    // Delete
+    div.querySelector(".delete-btn").addEventListener("click", () => {
+        userAppointments.splice(index, 1);
+        allAppointments[currentUser.email] = userAppointments;
+        localStorage.setItem("appointments", JSON.stringify(allAppointments));
+        generateCalendar(currentDate);
+        renderUpcomingAppointments();
+    });
+
+    // Edit
+    div.querySelector(".edit-btn").addEventListener("click", () => {
+        document.getElementById("hospital").value = app.hospital;
+        document.getElementById("location").value = app.location;
+        document.getElementById("reason").value = app.reason;
+        document.getElementById("appDate").value = app.date;
+        document.getElementById("appTime").value = app.time;
+
+        // Remove old appointment when editing
+        userAppointments.splice(index, 1);
+        allAppointments[currentUser.email] = userAppointments;
+        localStorage.setItem("appointments", JSON.stringify(allAppointments));
+        generateCalendar(currentDate);
+        renderUpcomingAppointments();
+    });
+});
+}
+
+// Prev/Next month
+document.getElementById('prevMonth').addEventListener('click', ()=>{
+    currentDate.setMonth(currentDate.getMonth()-1);
+    renderCalendar();
+});
+
+document.getElementById('nextMonth').addEventListener('click', ()=>{
+    currentDate.setMonth(currentDate.getMonth()+1);
+    renderCalendar();
+});
+
+// Initial render
+renderCalendar();
+renderUpcomingAppointments();
+
+// Logout
+document.getElementById('logoutBtn').addEventListener('click',()=>{
+    localStorage.removeItem('currentUser');
+    window.location.href='index.html';
+});
+function checkForReminders() {
+  let allAppointments = JSON.parse(localStorage.getItem("appointments")) || {};
+  let appointments = allAppointments[currentUser.email] || [];
+
+  const now = new Date();
+
+  appointments.forEach(app => {
+    const appTime = new Date(app.date + "T" + app.time);
+    const diff = appTime - now;
+
+    // 30 minutes before
+    if (diff > 0 && diff <= 30 * 60 * 1000 && !app.notified) {
+      if (Notification.permission === "granted") {
+        new Notification("Upcoming Appointment", {
+          body: `${app.reason} at ${app.hospital} in 30 minutes`
+        });
+      }
+
+      // mark as notified
+      app.notified = true;
+    }
+  });
+
+  // save notified state
+  allAppointments[currentUser.email] = appointments;
+  localStorage.setItem("appointments", JSON.stringify(allAppointments));
+}
+// run every minute
+setInterval(checkForReminders, 60000);
+checkForReminders(); // run once on page load
+
+// Collapsible panels (unified for all panels, including settings)
+document.querySelectorAll(".collapsible").forEach(panel => {
+  const header = panel.querySelector(".panel-header");
+  header.addEventListener("click", () => {
+    panel.classList.toggle("collapsed");
+  });
+});
+
+// Theme & settings
+function applyTheme() {
+  const theme = localStorage.getItem("theme") || "auto";
+  if (theme === "dark") document.body.classList.add("dark");
+  else if (theme === "light") document.body.classList.remove("dark");
+  else {
+    const hour = new Date().getHours();
+    document.body.classList.toggle("dark", hour >= 18 || hour < 6);
+  }
+}
+applyTheme();
+
+// Save settings button
+document.getElementById("saveSettings").addEventListener("click", () => {
+  const theme = document.getElementById("themeSelect").value;
+  const name = document.getElementById("userName").value;
+  const birthday = document.getElementById("birthday").value;
+
+  localStorage.setItem("theme", theme);
+  localStorage.setItem("name", name);
+  localStorage.setItem("birthday", birthday);
+
+  applyTheme();
+  alert("Settings saved!");
+});
+
+// Populate settings inputs
+document.getElementById("themeSelect").value = localStorage.getItem("theme") || "auto";
+document.getElementById("userName").value = localStorage.getItem("name") || "";
+document.getElementById("birthday").value = localStorage.getItem("birthday") || "";
+
+// Settings button toggles the panel
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsPanel = document.getElementById("settingsPanel");
+settingsBtn.addEventListener("click", () => {
+  settingsPanel.classList.remove("collapsed");
+
+  // scroll to settings so user sees it
+  settingsPanel.scrollIntoView({ behavior: "smooth" });
+});
+document.querySelectorAll(".view-btn").forEach(btn => {
+  btn.classList.toggle("active", btn.dataset.view === viewMode);
+});
+
+const botMessages = document.getElementById("bot-messages");
+const botInput = document.getElementById("bot-input");
+
+botInput.addEventListener("keypress", (e) => {
+  if(e.key === "Enter" && botInput.value.trim() !== ""){
+    const question = botInput.value.trim();
+    appendMessage("user", question);
+    botInput.value = "";
+    handleBot(question);
+  }
+});
+
+function appendMessage(sender, text){
+  const div = document.createElement("div");
+  div.textContent = text;
+  div.style.margin = "6px 0";
+  div.style.padding = "6px 10px";
+  div.style.borderRadius = "8px";
+  if(sender === "bot"){
+    div.style.background = "#2563eb";
+    div.style.color = "white";
+    div.style.alignSelf = "flex-start";
+  } else {
+    div.style.background = "#e5e7eb";
+    div.style.color = "#111827";
+    div.style.alignSelf = "flex-end";
+  }
+  botMessages.appendChild(div);
+  botMessages.scrollTop = botMessages.scrollHeight;
+}
+
+function handleBot(input){
+  input = input.toLowerCase();
+
+  // Example Q&A
+  if(input.includes("next appointment")){
+    let allAppointments = JSON.parse(localStorage.getItem('appointments')) || {};
+    let apps = allAppointments[currentUser.email] || [];
+    const now = new Date();
+    apps = apps.filter(a => new Date(a.date + "T" + a.time) > now);
+    apps.sort((a,b) => new Date(a.date+'T'+a.time) - new Date(b.date+'T'+b.time));
+    if(apps.length > 0){
+      appendMessage("bot", `Your next appointment is at ${apps[0].hospital} for ${apps[0].reason} on ${apps[0].date} at ${apps[0].time}`);
+    } else {
+      appendMessage("bot", "You have no upcoming appointments.");
+    }
+  }
+  else if(input.includes("add appointment")){
+    appendMessage("bot", "To add an appointment, fill the form on the left panel.");
+  }
+  else {
+    appendMessage("bot", "Sorry, I can only answer about your appointments for now.");
+  }
+}
+
+const qaInput = document.getElementById("qaInput");
+const qaSubmit = document.getElementById("qaSubmit");
+const qaAnswer = document.getElementById("qaAnswer");
+
+const importantDates = {
+  '1-1': "🎉 New Year's Day",
+  '2-14': "💖 Valentine's Day",
+  '7-4': "🇺🇸 Independence Day",
+  '12-25': "🎄 Christmas Day",
+  '10-10': "🩺 World Mental Health Day",
+  '3-8': "🌸 International Women's Day"
+};
+
+// Simple symptom advice (educational only)
+function symptomAdvice(symptom) {
+  symptom = symptom.toLowerCase();
+  if (symptom.includes("headache")) {
+    return "Persistent headaches should be checked by a doctor, especially if they last more than a few weeks.";
+  }
+  if (symptom.includes("fever")) {
+    return "If you have a prolonged fever, consult a healthcare provider.";
+  }
+  if (symptom.includes("stomach")) {
+    return "For ongoing stomach issues, monitor your diet and see a doctor if symptoms persist.";
+  }
+  return "I'm not sure about that symptom. It's best to consult a doctor.";
+}
+
+// MedBot Q&A
+qaSubmit.addEventListener("click", () => {
+  const question = qaInput.value.toLowerCase();
+  let answer = "";
+
+  const today = new Date();
+  const key = `${today.getMonth() + 1}-${today.getDate()}`;
+
+  if (question.includes("special today") || question.includes("what's today")) {
+    answer = importantDates[key] || "Nothing special today.";
+  } else if (question.includes("birthday")) {
+    const birthdays = members.filter(m => {
+      if (!m.birthDate) return false;
+      const bday = new Date(m.birthDate);
+      return bday.getDate() === today.getDate() && bday.getMonth() === today.getMonth();
+    });
+    if (birthdays.length > 0) {
+      answer = "🎂 Birthdays today: " + birthdays.map(m => m.firstName + " " + m.lastName).join(", ");
+    } else {
+      answer = "No birthdays today.";
+    }
+  } else {
+    answer = symptomAdvice(question);
+  }
+
+  qaAnswer.textContent = answer;
+});
+
+</script>
+</body>
+</html>

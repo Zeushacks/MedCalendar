@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - MedCalendar</title>
+<style>
+  body {
+    font-family: 'Inter', sans-serif;
+    background: #f0f4f8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+
+  .login-container {
+    background: white;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    width: 350px;
+    text-align: center;
+  }
+
+  h1 { color: #2563eb; margin-bottom: 20px; }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+  }
+
+  button {
+    width: 100%;
+    padding: 12px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  button:hover { background: #1e40af; }
+
+  .error { color: red; font-size: 14px; margin-top: 10px; }
+  .signup-link { margin-top: 15px; display: block; color: #2563eb; text-decoration: none; }
+  .signup-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="login-container">
+  <h1>Login</h1>
+  <input type="email" id="email" placeholder="Email" required>
+  <input type="password" id="password" placeholder="Password" required>
+  <button id="loginBtn">Login</button>
+  <div class="error" id="errorMsg"></div>
+  <a href="signup.html" class="signup-link">Don't have an account? Sign Up</a>
+</div>
+
+<script>
+  if (!localStorage.getItem("users")) {
+  localStorage.setItem("users", JSON.stringify([]));
+}
+  const loginBtn = document.getElementById('loginBtn');
+  const errorMsg = document.getElementById('errorMsg');
+
+  loginBtn.addEventListener('click', () => {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    const users = JSON.parse(localStorage.getItem('users')) || [];
+
+    const loggedInUser = users.find(u => u.email === email && u.password === password);
+
+    if (loggedInUser) {
+      // ✅ Store current user
+      localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
+
+      // Redirect to calendar
+      window.location.href = 'calendar.html';
+    } else {
+      errorMsg.textContent = 'Invalid email or password';
+    }
+  });
+</script>
+
+</body>
+</html>

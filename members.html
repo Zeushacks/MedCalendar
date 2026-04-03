@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Members - MedCalendar</title>
+
+<style>
+body {
+  font-family: Inter, sans-serif;
+  background: #f0f4f8;
+  margin: 0;
+}
+
+.header {
+  background: #2563eb;
+  color: white;
+  padding: 16px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.container {
+  max-width: 900px;
+  margin: 40px auto;
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.member-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.member-info {
+  font-size: 16px;
+}
+
+.add-form {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.add-form input,
+.add-form select,
+.add-form button {
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  font-size: 14px;
+}
+
+.add-form button {
+  grid-column: span 2;
+  background: #2563eb;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-form button:hover {
+  background: #1e40af;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  <h1>Members</h1>
+  <a href="calendar.html" style="color:white;text-decoration:none;">← Back to Calendar</a>
+</div>
+
+<div class="container">
+  <h2>Family Members</h2>
+  <div id="membersList"></div>
+
+  <h2>Add Member</h2>
+  <form class="add-form" id="memberForm">
+    <input type="text" id="firstName" placeholder="First Name" required>
+    <input type="text" id="lastName" placeholder="Last Name" required>
+
+    <select id="relationship">
+      <option value="Self">Self</option>
+      <option value="Parent">Parent</option>
+      <option value="Sibling">Sibling</option>
+      <option value="Child">Child</option>
+      <option value="Spouse">Spouse</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <input type="date" id="birthDate">
+
+    <button type="submit">Add Member</button>
+  </form>
+</div>
+
+<script>
+  const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+if (!currentUser) window.location.href = "login.html";
+const membersList = document.getElementById("membersList");
+const form = document.getElementById("memberForm");
+
+let allMembers = JSON.parse(localStorage.getItem("members")) || {};
+let members = allMembers[currentUser.email] || [];
+
+// Render members
+function renderMembers() {
+  membersList.innerHTML = "";
+
+  members.forEach((m, index) => {
+    const div = document.createElement("div");
+    div.className = "member-card";
+
+    div.innerHTML = `
+      <div class="member-info">
+        <strong>${m.firstName} ${m.lastName}</strong><br>
+        ${m.relationship}${m.birthDate ? " • 🎂 " + m.birthDate : ""}
+      </div>
+    `;
+
+    membersList.appendChild(div);
+  });
+}
+
+// Add member
+form.addEventListener("submit", e => {
+  e.preventDefault();
+
+const colors = ["#2563eb","#16a34a","#dc2626","#9333ea","#f59e0b","#0d9488"];
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const colors = ["#2563eb","#16a34a","#dc2626","#9333ea","#f59e0b","#0d9488"];
+
+  const newMember = {
+    firstName: firstName.value.trim(),
+    lastName: lastName.value.trim(),
+    relationship: relationship.value,
+    birthDate: birthDate.value || null,
+    color: colors[members.length % colors.length]
+  };
+
+  members.push(newMember); // ✅ ADD MEMBER
+
+  allMembers[currentUser.email] = members;
+  localStorage.setItem("members", JSON.stringify(allMembers));
+
+  form.reset();
+  renderMembers();
+});
+
+  form.reset();
+  renderMembers();
+});
+
+renderMembers();
+</script>
+
+</body>
+</html>
